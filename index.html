@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cafe POS & Receipt Printer</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f4f6f9;
+            display: flex;
+            min-height: 100vh;
+            color: #222;
+        }
+
+        /* Left Side: Menu & Controls */
+        .menu-section {
+            flex: 2;
+            padding: 16px;
+            border-right: 1px solid #ddd;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            background: #2c3e50;
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            gap: 10px;
+        }
+
+        .header h2 {
+            font-size: 18px;
+        }
+
+        #live-clock {
+            font-size: 13px;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 4px 8px;
+            border-radius: 4px;
+            white-space: nowrap;
+        }
+
+        .section-title {
+            font-size: 15px;
+            margin-bottom: 10px;
+            color: #444;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .menu-item {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 12px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+            user-select: none;
+        }
+
+        .menu-item:active {
+            transform: scale(0.97);
+            background: #fff8f2;
+        }
+
+        .menu-item:hover {
+            border-color: #e67e22;
+        }
+
+        .menu-item h4 {
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .menu-item p {
+            font-weight: bold;
+            font-size: 14px;
+            color: #e67e22;
+        }
+
+        .custom-item-box {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .custom-item-box input {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            flex: 1 1 140px;
+            font-size: 14px;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            font-size: 14px;
+        }
+
+        .btn-add { background: #27ae60; flex: 1 1 auto; }
+        .btn-print { background: #e67e22; width: 100%; font-size: 16px; padding: 13px; margin-top: 10px; }
+        .btn-clear { background: #c0392b; width: 100%; margin-top: 8px; }
+
+        /* Right Side: POS Receipt Preview */
+        .receipt-section {
+            flex: 1;
+            min-width: 320px;
+            background: #e9ecef;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .controls-bar {
+            width: 100%;
+            max-width: 310px;
+            margin-bottom: 12px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .controls-bar input {
+            width: 50%;
+            padding: 9px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 13px;
+            background: white;
+        }
+
+        /* Thermal Receipt Styling */
+        #receipt-area {
+            width: 100%;
+            max-width: 310px;
+            background: white;
+            padding: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            font-family: 'Courier New', Courier, monospace;
+            color: #000;
+            font-size: 13px;
+        }
+
+        .receipt-header {
+            text-align: center;
+            border-bottom: 1px dashed #000;
+            padding-bottom: 8px;
+            margin-bottom: 8px;
+        }
+
+        .receipt-header h2 {
+            font-size: 18px;
+            margin-bottom: 3px;
+        }
+
+        .receipt-meta {
+            font-size: 11px;
+            margin-bottom: 8px;
+            border-bottom: 1px dashed #000;
+            padding-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+
+        th {
+            border-bottom: 1px dashed #000;
+            text-align: left;
+            padding-bottom: 5px;
+            font-size: 12px;
+        }
+
+        td {
+            padding: 6px 0;
+            font-size: 12px;
+            vertical-align: middle;
+        }
+
+        .qty-btn {
+            background: #eee;
+            border: 1px solid #bbb;
+            padding: 3px 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            border-radius: 3px;
+            margin: 0 3px;
+        }
+
+        .totals {
+            border-top: 1px dashed #000;
+            padding-top: 8px;
+            font-size: 13px;
+        }
+
+        .totals div {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .grand-total {
+            font-weight: bold;
+            font-size: 15px;
+            border-top: 1px solid #000;
+            border-bottom: 1px solid #000;
+            padding: 6px 0;
+            margin-top: 5px;
+        }
+
+        .receipt-footer {
+            text-align: center;
+            margin-top: 12px;
+            font-size: 11px;
+        }
+
+        .action-buttons {
+            width: 100%;
+            max-width: 310px;
+        }
+
+        /* Quick Sticky Bar for Compact Screens (like 581px) */
+        .mobile-summary-bar {
+            display: none;
+        }
+
+        /* Responsive Layout for 581px & Tablets/Small Screens */
+        @media (max-width: 850px) {
+            body {
+                flex-direction: column;
+                padding-bottom: 65px;
+            }
+
+            .menu-section {
+                border-right: none;
+                border-bottom: 2px solid #d0d5dd;
+                padding: 12px;
+            }
+
+            .menu-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 8px;
+            }
+
+            .receipt-section {
+                min-width: 100%;
+                padding: 16px 12px 24px;
+            }
+
+            .mobile-summary-bar {
+                display: flex;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                background: #2c3e50;
+                color: white;
+                padding: 10px 16px;
+                justify-content: space-between;
+                align-items: center;
+                box-shadow: 0 -2px 10px rgba(0,0,0,0.15);
+                z-index: 100;
+            }
+
+            .mobile-summary-bar span {
+                font-weight: bold;
+                font-size: 15px;
+            }
+
+            .mobile-summary-bar button {
+                background: #e67e22;
+                color: white;
+                border: none;
+                padding: 8px 14px;
+                border-radius: 5px;
+                font-weight: bold;
+                cursor: pointer;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .menu-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* PRINT MEDIA QUERY: Prints ONLY the thermal receipt */
+        @media print {
+            body {
+                padding: 0 !important;
+                background: white !important;
+            }
+            body * {
+                visibility: hidden;
+            }
+            #receipt-area, #receipt-area * {
+                visibility: visible;
+            }
+            #receipt-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                max-width: 80mm; /* Change to 58mm if using 58mm thermal paper */
+                box-shadow: none;
+                padding: 0;
+                margin: 0;
+            }
+            .no-print, .mobile-summary-bar {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top/Left Section: Menu -->
+    <div class="menu-section">
+        <div class="header">
+            <h2>TR Cafe - POS</h2>
+            <span id="live-clock"></span>
+        </div>
+
+        <h3 class="section-title">Quick Menu</h3>
+        <div class="menu-grid" id="menu-grid"></div>
+
+        <h3 class="section-title">Add Custom Item</h3>
+        <div class="custom-item-box">
+            <input type="text" id="custom-name" placeholder="Item Name">
+            <input type="number" id="custom-price" placeholder="Price (Tk)">
+            <button class="btn btn-add" onclick="addCustomItem()">+ Add</button>
+        </div>
+    </div>
+
+    <!-- Bottom/Right Section: POS Receipt -->
+    <div class="receipt-section" id="receipt-panel">
+        <div class="controls-bar">
+            <input type="text" id="table-no" placeholder="Table / Token No" oninput="updateMeta()">
+            <input type="number" id="discount-input" placeholder="Discount (Tk)" oninput="renderCart()">
+        </div>
+
+        <div id="receipt-area">
+            <div class="receipt-header">
+                <h2>TR CAFE</h2>
+                <p>Campus Food Corner, Dhaka</p>
+                <p>Tel: 01700-000000</p>
+            </div>
+
+            <div class="receipt-meta">
+                <div><strong>Inv:</strong> <span id="inv-no">#1001</span></div>
+                <div><strong>Date:</strong> <span id="inv-date"></span></div>
+                <div><strong>Token/Table:</strong> <span id="display-table">Walk-in</span></div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th style="text-align: center;">Qty</th>
+                        <th style="text-align: right;">Total</th>
+                    </tr>
+                </thead>
+                <tbody id="cart-items">
+                    <tr><td colspan="3" style="text-align:center; color:#777;">No items added</td></tr>
+                </tbody>
+            </table>
+
+            <div class="totals">
+                <div><span>Subtotal:</span> <span id="subtotal">0 Tk</span></div>
+                <div><span>Discount:</span> <span id="discount-display">0 Tk</span></div>
+                <div class="grand-total"><span>TOTAL:</span> <span id="grand-total">0 Tk</span></div>
+            </div>
+
+            <div class="receipt-footer">
+                <p>Thank you for visiting TR Cafe!</p>
+                <p>Powered by POS System</p>
+            </div>
+        </div>
+
+        <div class="action-buttons">
+            <button class="btn btn-print" onclick="printReceipt()">🖨️ Print POS Receipt</button>
+            <button class="btn btn-clear" onclick="clearCart()">🗑️ Clear / New Order</button>
+        </div>
+    </div>
+
+    <!-- Sticky Bottom Bar for 581px Compact Screens -->
+    <div class="mobile-summary-bar no-print">
+        <span id="sticky-total">Items: 0 | Total: 0 Tk</span>
+        <button onclick="document.getElementById('receipt-panel').scrollIntoView({ behavior: 'smooth' })">
+            View & Print ↓
+        </button>
+    </div>
+
+    <script>
+        const menuItems = [
+            { id: 1, name: "Bhat", price: 10 },
+            { id: 2, name: "Cappuccino", price: 180 },
+            { id: 3, name: "Cafe Latte", price: 200 },
+            { id: 4, name: "Cold Coffee", price: 160 },
+            { id: 5, name: "Masala Tea", price: 50 },
+            { id: 6, name: "Chicken Burger", price: 220 },
+            { id: 7, name: "Club Sandwich", price: 190 },
+            { id: 8, name: "French Fries", price: 110 },
+            { id: 9, name: "Choc Brownie", price: 140 },
+            { id: 10, name: "Mineral Water", price: 20 }
+        ];
+
+        let cart = [];
+        let invoiceCounter = 1001;
+
+        function initMenu() {
+            const grid = document.getElementById('menu-grid');
+            grid.innerHTML = menuItems.map(item => `
+                <div class="menu-item" onclick="addToCart('${item.name}', ${item.price})">
+                    <h4>${item.name}</h4>
+                    <p>${item.price} Tk</p>
+                </div>
+            `).join('');
+            updateClock();
+            setInterval(updateClock, 1000);
+        }
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('live-clock').innerText = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            document.getElementById('inv-date').innerText = now.toLocaleString('en-GB');
+        }
+
+        function updateMeta() {
+            const val = document.getElementById('table-no').value.trim();
+            document.getElementById('display-table').innerText = val ? val : "Walk-in";
+        }
+
+        function addToCart(name, price) {
+            const existing = cart.find(i => i.name === name && i.price === price);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({ name, price, qty: 1 });
+            }
+            renderCart();
+        }
+
+        function addCustomItem() {
+            const name = document.getElementById('custom-name').value.trim();
+            const price = parseFloat(document.getElementById('custom-price').value);
+            if (!name || isNaN(price) || price <= 0) {
+                alert("Please enter valid item name and price!");
+                return;
+            }
+            addToCart(name, price);
+            document.getElementById('custom-name').value = '';
+            document.getElementById('custom-price').value = '';
+        }
+
+        function changeQty(index, delta) {
+            cart[index].qty += delta;
+            if (cart[index].qty <= 0) {
+                cart.splice(index, 1);
+            }
+            renderCart();
+        }
+
+        function renderCart() {
+            const tbody = document.getElementById('cart-items');
+            if (cart.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#777;">No items added</td></tr>`;
+                document.getElementById('subtotal').innerText = "0 Tk";
+                document.getElementById('discount-display').innerText = "0 Tk";
+                document.getElementById('grand-total').innerText = "0 Tk";
+                document.getElementById('sticky-total').innerText = "Items: 0 | Total: 0 Tk";
+                return;
+            }
+
+            let subtotal = 0;
+            let totalQty = 0;
+            tbody.innerHTML = cart.map((item, idx) => {
+                const lineTotal = item.price * item.qty;
+                subtotal += lineTotal;
+                totalQty += item.qty;
+                return `
+                    <tr>
+                        <td>${item.name} <br><small>@${item.price}</small></td>
+                        <td style="text-align: center;">
+                            <button class="qty-btn no-print" onclick="changeQty(${idx}, -1)">-</button>
+                            ${item.qty}
+                            <button class="qty-btn no-print" onclick="changeQty(${idx}, 1)">+</button>
+                        </td>
+                        <td style="text-align: right;">${lineTotal}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const discount = parseFloat(document.getElementById('discount-input').value) || 0;
+            const grandTotal = Math.max(0, subtotal - discount);
+
+            document.getElementById('subtotal').innerText = `${subtotal} Tk`;
+            document.getElementById('discount-display').innerText = `${discount} Tk`;
+            document.getElementById('grand-total').innerText = `${grandTotal} Tk`;
+            document.getElementById('sticky-total').innerText = `Items: ${totalQty} | Total: ${grandTotal} Tk`;
+        }
+
+        function printReceipt() {
+            if (cart.length === 0) {
+                alert("Cart is empty! Add items before printing.");
+                return;
+            }
+            window.print();
+            invoiceCounter++;
+            document.getElementById('inv-no').innerText = `#${invoiceCounter}`;
+        }
+
+        function clearCart() {
+            cart = [];
+            document.getElementById('discount-input').value = '';
+            document.getElementById('table-no').value = '';
+            updateMeta();
+            renderCart();
+        }
+
+        initMenu();
+    </script>
+</body>
+</html>
