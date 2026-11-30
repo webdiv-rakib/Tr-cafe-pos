@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cafe POS & Receipt Printer</title>
+    <title>Cafe POS & Smart Frequent Menu</title>
     <style>
         * {
             box-sizing: border-box;
@@ -30,7 +30,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
             background: #2c3e50;
             color: white;
             padding: 12px 16px;
@@ -50,34 +50,100 @@
             white-space: nowrap;
         }
 
+        /* Most Ordered / Frequent Section */
+        .frequent-box {
+            background: #fff8f0;
+            border: 1.5px solid #f39c12;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 18px;
+        }
+
+        .frequent-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .frequent-header h3 {
+            font-size: 14px;
+            color: #d35400;
+        }
+
+        .reset-freq-btn {
+            background: transparent;
+            border: 1px solid #d35400;
+            color: #d35400;
+            font-size: 11px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .menu-bar-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
         .section-title {
             font-size: 15px;
-            margin-bottom: 10px;
             color: #444;
+        }
+
+        .search-input {
+            padding: 7px 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 13px;
+            width: 180px;
+            background: white;
         }
 
         .menu-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
-            gap: 10px;
-            margin-bottom: 20px;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 9px;
+            margin-bottom: 18px;
         }
 
         .menu-item {
             background: white;
             border: 1px solid #e0e0e0;
             border-radius: 8px;
-            padding: 12px 10px;
+            padding: 11px 8px;
             text-align: center;
             cursor: pointer;
             transition: all 0.15s ease;
             box-shadow: 0 2px 4px rgba(0,0,0,0.04);
             user-select: none;
+            position: relative;
+        }
+
+        .menu-item.frequent-card {
+            border-color: #f39c12;
+            background: #ffffff;
+        }
+
+        .freq-badge {
+            position: absolute;
+            top: 4px;
+            right: 5px;
+            background: #fef5e7;
+            color: #d35400;
+            font-size: 10px;
+            font-weight: bold;
+            padding: 1px 5px;
+            border-radius: 4px;
         }
 
         .menu-item:active {
-            transform: scale(0.97);
-            background: #fff8f2;
+            transform: scale(0.96);
+            background: #fff3e6;
         }
 
         .menu-item:hover {
@@ -85,14 +151,14 @@
         }
 
         .menu-item h4 {
-            font-size: 14px;
+            font-size: 13.5px;
             color: #333;
             margin-bottom: 4px;
         }
 
         .menu-item p {
             font-weight: bold;
-            font-size: 14px;
+            font-size: 13.5px;
             color: #e67e22;
         }
 
@@ -110,7 +176,7 @@
             padding: 10px;
             border: 1px solid #ccc;
             border-radius: 5px;
-            flex: 1 1 140px;
+            flex: 1 1 130px;
             font-size: 14px;
         }
 
@@ -125,7 +191,8 @@
         }
 
         .btn-add { background: #27ae60; flex: 1 1 auto; }
-        .btn-print { background: #e67e22; width: 100%; font-size: 16px; padding: 13px; margin-top: 10px; }
+        .btn-print { background: #e67e22; width: 100%; font-size: 15px; padding: 12px; margin-top: 10px; }
+        .btn-due-slip { background: #2980b9; width: 100%; font-size: 15px; padding: 12px; margin-top: 8px; }
         .btn-clear { background: #c0392b; width: 100%; margin-top: 8px; }
 
         /* Right Side: POS Receipt Preview */
@@ -139,16 +206,17 @@
             align-items: center;
         }
 
-        .controls-bar {
+        .controls-grid {
             width: 100%;
             max-width: 310px;
             margin-bottom: 12px;
-            display: flex;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
             gap: 8px;
         }
 
-        .controls-bar input {
-            width: 50%;
+        .controls-grid input {
+            width: 100%;
             padding: 9px;
             border: 1px solid #ccc;
             border-radius: 5px;
@@ -156,8 +224,14 @@
             background: white;
         }
 
+        .controls-grid input.highlight-cash {
+            border-color: #2980b9;
+            background: #f0f8ff;
+            font-weight: bold;
+        }
+
         /* Thermal Receipt Styling */
-        #receipt-area {
+        .thermal-paper {
             width: 100%;
             max-width: 310px;
             background: white;
@@ -239,10 +313,37 @@
             margin-top: 5px;
         }
 
+        .due-highlight {
+            font-weight: bold;
+            font-size: 14px;
+            margin-top: 4px;
+            padding-top: 4px;
+            border-top: 1px dashed #000;
+        }
+
         .receipt-footer {
             text-align: center;
             margin-top: 12px;
             font-size: 11px;
+            line-height: 1.4;
+        }
+
+        /* Dedicated Change Due Slip */
+        #due-slip-area {
+            display: none;
+        }
+
+        .due-box {
+            border: 2px dashed #000;
+            padding: 10px;
+            text-align: center;
+            margin: 10px 0;
+        }
+
+        .due-box .amount {
+            font-size: 22px;
+            font-weight: bold;
+            margin-top: 4px;
         }
 
         .action-buttons {
@@ -250,12 +351,11 @@
             max-width: 310px;
         }
 
-        /* Quick Sticky Bar for Compact Screens (like 581px) */
+        /* Quick Sticky Bar for Compact Screens (581px) */
         .mobile-summary-bar {
             display: none;
         }
 
-        /* Responsive Layout for 581px & Tablets/Small Screens */
         @media (max-width: 850px) {
             body {
                 flex-direction: column;
@@ -295,7 +395,7 @@
 
             .mobile-summary-bar span {
                 font-weight: bold;
-                font-size: 15px;
+                font-size: 14px;
             }
 
             .mobile-summary-bar button {
@@ -315,7 +415,7 @@
             }
         }
 
-        /* PRINT MEDIA QUERY: Prints ONLY the thermal receipt */
+        /* PRINT MEDIA QUERY */
         @media print {
             body {
                 padding: 0 !important;
@@ -324,10 +424,12 @@
             body * {
                 visibility: hidden;
             }
-            #receipt-area, #receipt-area * {
+
+            body.print-mode-order #receipt-area,
+            body.print-mode-order #receipt-area * {
                 visibility: visible;
             }
-            #receipt-area {
+            body.print-mode-order #receipt-area {
                 position: absolute;
                 left: 0;
                 top: 0;
@@ -337,6 +439,23 @@
                 padding: 0;
                 margin: 0;
             }
+
+            body.print-mode-due #due-slip-area {
+                display: block !important;
+                visibility: visible;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                max-width: 80mm; /* Change to 58mm if using 58mm thermal paper */
+                box-shadow: none;
+                padding: 0;
+                margin: 0;
+            }
+            body.print-mode-due #due-slip-area * {
+                visibility: visible;
+            }
+
             .no-print, .mobile-summary-bar {
                 display: none !important;
             }
@@ -352,10 +471,23 @@
             <span id="live-clock"></span>
         </div>
 
-        <h3 class="section-title">Quick Menu</h3>
+        <!-- Frequently Ordered Top Section -->
+        <div class="frequent-box">
+            <div class="frequent-header">
+                <h3>🔥 Most Ordered (দ্রুত অর্ডার)</h3>
+                <button class="reset-freq-btn" onclick="resetFrequentStats()">Reset</button>
+            </div>
+            <div class="menu-grid" id="frequent-grid" style="margin-bottom: 0;"></div>
+        </div>
+
+        <!-- All Menu Items + Search -->
+        <div class="menu-bar-top">
+            <h3 class="section-title">All Menu Items (38)</h3>
+            <input type="text" id="menu-search" class="search-input" placeholder="🔍 Search item..." oninput="renderFullMenu()">
+        </div>
         <div class="menu-grid" id="menu-grid"></div>
 
-        <h3 class="section-title">Add Custom Item</h3>
+        <h3 class="section-title" style="margin-bottom: 8px;">Add Custom Item</h3>
         <div class="custom-item-box">
             <input type="text" id="custom-name" placeholder="Item Name">
             <input type="number" id="custom-price" placeholder="Price (Tk)">
@@ -365,12 +497,15 @@
 
     <!-- Bottom/Right Section: POS Receipt -->
     <div class="receipt-section" id="receipt-panel">
-        <div class="controls-bar">
+        <div class="controls-grid">
             <input type="text" id="table-no" placeholder="Table / Token No" oninput="updateMeta()">
             <input type="number" id="discount-input" placeholder="Discount (Tk)" oninput="renderCart()">
+            <input type="number" id="cash-received" class="highlight-cash" placeholder="Cash Given (Tk)" oninput="renderCart()">
+            <input type="text" id="customer-info" placeholder="Customer Name/Phone" oninput="updateMeta()">
         </div>
 
-        <div id="receipt-area">
+        <!-- 1. Main Order Receipt -->
+        <div id="receipt-area" class="thermal-paper">
             <div class="receipt-header">
                 <h2>TR CAFE</h2>
                 <p>Campus Food Corner, Dhaka</p>
@@ -378,9 +513,10 @@
             </div>
 
             <div class="receipt-meta">
-                <div><strong>Inv:</strong> <span id="inv-no">#1001</span></div>
-                <div><strong>Date:</strong> <span id="inv-date"></span></div>
+                <div><strong>Inv:</strong> <span class="inv-no-text">#1001</span></div>
+                <div><strong>Date:</strong> <span class="inv-date-text"></span></div>
                 <div><strong>Token/Table:</strong> <span id="display-table">Walk-in</span></div>
+                <div id="cust-meta-row" style="display:none;"><strong>Customer:</strong> <span id="display-customer"></span></div>
             </div>
 
             <table>
@@ -400,6 +536,8 @@
                 <div><span>Subtotal:</span> <span id="subtotal">0 Tk</span></div>
                 <div><span>Discount:</span> <span id="discount-display">0 Tk</span></div>
                 <div class="grand-total"><span>TOTAL:</span> <span id="grand-total">0 Tk</span></div>
+                <div id="cash-row" style="display:none; margin-top:5px;"><span>Cash Received:</span> <span id="cash-display">0 Tk</span></div>
+                <div id="change-row" class="due-highlight" style="display:none;"><span>CHANGE DUE:</span> <span id="change-due-display">0 Tk</span></div>
             </div>
 
             <div class="receipt-footer">
@@ -408,15 +546,47 @@
             </div>
         </div>
 
+        <!-- 2. Dedicated Customer Change Due Voucher -->
+        <div id="due-slip-area" class="thermal-paper">
+            <div class="receipt-header">
+                <h2>TR CAFE</h2>
+                <p><strong>*** CHANGE DUE VOUCHER ***</strong></p>
+            </div>
+
+            <div class="receipt-meta">
+                <div><strong>Ref Inv:</strong> <span class="inv-no-text">#1001</span></div>
+                <div><strong>Date:</strong> <span class="inv-date-text"></span></div>
+                <div><strong>Customer:</strong> <span id="slip-customer">Walk-in Customer</span></div>
+            </div>
+
+            <div class="totals" style="border-top:none; padding-top:0;">
+                <div><span>Bill Amount:</span> <span id="slip-bill">0 Tk</span></div>
+                <div><span>Cash Paid:</span> <span id="slip-paid">0 Tk</span></div>
+            </div>
+
+            <div class="due-box">
+                <div>CUSTOMER CHANGE DUE</div>
+                <div class="amount" id="slip-due-amount">0 Tk</div>
+            </div>
+
+            <div class="receipt-footer">
+                <p>Please present this slip on your next visit or at the counter to collect your change.</p>
+                <br>
+                <p>_______________________</p>
+                <p>Authorized Signature</p>
+            </div>
+        </div>
+
         <div class="action-buttons">
-            <button class="btn btn-print" onclick="printReceipt()">🖨️ Print POS Receipt</button>
+            <button class="btn btn-print" onclick="printOrderReceipt()">🖨️ Print Order Receipt</button>
+            <button class="btn btn-due-slip" onclick="printDueSlip()">🧾 Print Change Due Slip (ভাঙতি রিসিট)</button>
             <button class="btn btn-clear" onclick="clearCart()">🗑️ Clear / New Order</button>
         </div>
     </div>
 
-    <!-- Sticky Bottom Bar for 581px Compact Screens -->
+    <!-- Sticky Bottom Bar for Compact Screens -->
     <div class="mobile-summary-bar no-print">
-        <span id="sticky-total">Items: 0 | Total: 0 Tk</span>
+        <span id="sticky-total">Total: 0 Tk | Due: 0 Tk</span>
         <button onclick="document.getElementById('receipt-panel').scrollIntoView({ behavior: 'smooth' })">
             View & Print ↓
         </button>
@@ -424,42 +594,159 @@
 
     <script>
         const menuItems = [
+            // ভাত ও খিচুড়ি
             { id: 1, name: "Bhat", price: 10 },
-            { id: 2, name: "Cappuccino", price: 180 },
-            { id: 3, name: "Cafe Latte", price: 200 },
-            { id: 4, name: "Cold Coffee", price: 160 },
-            { id: 5, name: "Masala Tea", price: 50 },
-            { id: 6, name: "Chicken Burger", price: 220 },
-            { id: 7, name: "Club Sandwich", price: 190 },
-            { id: 8, name: "French Fries", price: 110 },
-            { id: 9, name: "Choc Brownie", price: 140 },
-            { id: 10, name: "Mineral Water", price: 20 }
+            { id: 2, name: "Polao", price: 40 },
+            { id: 3, name: "Bhuna Khichuri", price: 50 },
+            { id: 4, name: "Ruti / Parata", price: 10 },
+
+            // ভর্তা আইটেম
+            { id: 5, name: "Alu Vorta", price: 10 },
+            { id: 6, name: "Begun Vorta", price: 10 },
+            { id: 7, name: "Dal Vorta", price: 20 },
+            { id: 8, name: "Dim Vorta", price: 20 },
+            { id: 9, name: "Mach Vorta", price: 20 },
+            { id: 10, name: "Kalo Jira Vorta", price: 20 },
+            { id: 11, name: "Shutki Vorta", price: 20 },
+            { id: 12, name: "Chingri Vorta", price: 30 },
+            { id: 13, name: "Mangsho Vorta", price: 30 },
+            { id: 14, name: "Potol Vorta", price: 15 },
+            { id: 15, name: "Tomato Vorta", price: 15 },
+            { id: 16, name: "Badam Vorta", price: 20 },
+
+            // ডাল ও সবজি
+            { id: 17, name: "Patla Dal", price: 10 },
+            { id: 18, name: "Muri Ghonto", price: 40 },
+            { id: 19, name: "Mixed Sobji", price: 20 },
+            { id: 20, name: "Alu Vaji", price: 15 },
+            { id: 21, name: "Shak Vaji", price: 15 },
+            { id: 22, name: "Begun Vaja", price: 15 },
+
+            // ডিম ও মাছ
+            { id: 23, name: "Dim Vaji", price: 25 },
+            { id: 24, name: "Dim Bhuna", price: 30 },
+            { id: 25, name: "Rui Mach", price: 70 },
+            { id: 26, name: "Katla Mach", price: 80 },
+            { id: 27, name: "Tilapia Mach", price: 50 },
+            { id: 28, name: "Pangash Mach", price: 50 },
+            { id: 29, name: "Chingri Bhuna", price: 90 },
+            { id: 30, name: "Ilish Mach", price: 140 },
+            { id: 31, name: "Choto Mach", price: 50 },
+
+            // মাংস
+            { id: 32, name: "Broiler Chicken", price: 70 },
+            { id: 33, name: "Sonali Chicken", price: 100 },
+            { id: 34, name: "Beef Bhuna", price: 130 },
+            { id: 35, name: "Beef Kala Bhuna", price: 150 },
+            { id: 36, name: "Khasi / Mutton", price: 170 },
+
+            // অন্যান্য ও পানীয়
+            { id: 37, name: "Salad / Lebu", price: 10 },
+            { id: 38, name: "Mineral Water", price: 20 }
         ];
 
+        // Load saved order frequency counts or set smart defaults for first-time use
+        const defaultUsage = {
+            "Bhat": 5,
+            "Alu Vorta": 4,
+            "Patla Dal": 4,
+            "Dim Vaji": 3,
+            "Broiler Chicken": 3,
+            "Begun Vorta": 2
+        };
+
+        let itemUsageCounts = JSON.parse(localStorage.getItem('tr_cafe_item_usage')) || { ...defaultUsage };
         let cart = [];
         let invoiceCounter = 1001;
+        let currentGrandTotal = 0;
+        let currentCashGiven = 0;
+        let currentChangeDue = 0;
 
         function initMenu() {
+            renderFrequentMenu();
+            renderFullMenu();
+            updateClock();
+            setInterval(updateClock, 1000);
+        }
+
+        // Render Top 6 Most Frequently Ordered Items
+        function renderFrequentMenu() {
+            const freqGrid = document.getElementById('frequent-grid');
+            const sortedTopItems = [...menuItems]
+                .map(item => ({
+                    ...item,
+                    count: itemUsageCounts[item.name] || 0
+                }))
+                .filter(item => item.count > 0)
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 6); // Top 6 items
+
+            if (sortedTopItems.length === 0) {
+                freqGrid.innerHTML = `<p style="font-size:12px; color:#777; grid-column: 1 / -1;">অর্ডার শুরু করলে সবচেয়ে বেশি চলা আইটেমগুলো এখানে দেখাবে।</p>`;
+                return;
+            }
+
+            freqGrid.innerHTML = sortedTopItems.map(item => `
+                <div class="menu-item frequent-card" onclick="addToCart('${item.name}', ${item.price})">
+                    <span class="freq-badge">${item.count}x</span>
+                    <h4>${item.name}</h4>
+                    <p>${item.price} Tk</p>
+                </div>
+            `).join('');
+        }
+
+        // Render All 38 Items with Search Filter
+        function renderFullMenu() {
             const grid = document.getElementById('menu-grid');
-            grid.innerHTML = menuItems.map(item => `
+            const query = document.getElementById('menu-search').value.trim().toLowerCase();
+
+            const filtered = menuItems.filter(item =>
+                item.name.toLowerCase().includes(query)
+            );
+
+            grid.innerHTML = filtered.map(item => `
                 <div class="menu-item" onclick="addToCart('${item.name}', ${item.price})">
                     <h4>${item.name}</h4>
                     <p>${item.price} Tk</p>
                 </div>
             `).join('');
-            updateClock();
-            setInterval(updateClock, 1000);
+        }
+
+        function trackItemUsage(name) {
+            itemUsageCounts[name] = (itemUsageCounts[name] || 0) + 1;
+            localStorage.setItem('tr_cafe_item_usage', JSON.stringify(itemUsageCounts));
+            renderFrequentMenu();
+        }
+
+        function resetFrequentStats() {
+            if (confirm("সবচেয়ে বেশি বিক্রিত আইটেমের হিসাব রিসেট করতে চান?")) {
+                itemUsageCounts = {};
+                localStorage.removeItem('tr_cafe_item_usage');
+                renderFrequentMenu();
+            }
         }
 
         function updateClock() {
             const now = new Date();
             document.getElementById('live-clock').innerText = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            document.getElementById('inv-date').innerText = now.toLocaleString('en-GB');
+            const dateStr = now.toLocaleString('en-GB');
+            document.querySelectorAll('.inv-date-text').forEach(el => el.innerText = dateStr);
         }
 
         function updateMeta() {
-            const val = document.getElementById('table-no').value.trim();
-            document.getElementById('display-table').innerText = val ? val : "Walk-in";
+            const tableVal = document.getElementById('table-no').value.trim();
+            document.getElementById('display-table').innerText = tableVal ? tableVal : "Walk-in";
+
+            const custVal = document.getElementById('customer-info').value.trim();
+            const custRow = document.getElementById('cust-meta-row');
+            if (custVal) {
+                custRow.style.display = 'block';
+                document.getElementById('display-customer').innerText = custVal;
+                document.getElementById('slip-customer').innerText = custVal;
+            } else {
+                custRow.style.display = 'none';
+                document.getElementById('slip-customer').innerText = "Walk-in Customer";
+            }
         }
 
         function addToCart(name, price) {
@@ -469,6 +756,7 @@
             } else {
                 cart.push({ name, price, qty: 1 });
             }
+            trackItemUsage(name);
             renderCart();
         }
 
@@ -494,57 +782,89 @@
 
         function renderCart() {
             const tbody = document.getElementById('cart-items');
+            let subtotal = 0;
+
             if (cart.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#777;">No items added</td></tr>`;
-                document.getElementById('subtotal').innerText = "0 Tk";
-                document.getElementById('discount-display').innerText = "0 Tk";
-                document.getElementById('grand-total').innerText = "0 Tk";
-                document.getElementById('sticky-total').innerText = "Items: 0 | Total: 0 Tk";
-                return;
+            } else {
+                tbody.innerHTML = cart.map((item, idx) => {
+                    const lineTotal = item.price * item.qty;
+                    subtotal += lineTotal;
+                    return `
+                        <tr>
+                            <td>${item.name} <br><small>@${item.price}</small></td>
+                            <td style="text-align: center;">
+                                <button class="qty-btn no-print" onclick="changeQty(${idx}, -1)">-</button>
+                                ${item.qty}
+                                <button class="qty-btn no-print" onclick="changeQty(${idx}, 1)">+</button>
+                            </td>
+                            <td style="text-align: right;">${lineTotal}</td>
+                        </tr>
+                    `;
+                }).join('');
             }
 
-            let subtotal = 0;
-            let totalQty = 0;
-            tbody.innerHTML = cart.map((item, idx) => {
-                const lineTotal = item.price * item.qty;
-                subtotal += lineTotal;
-                totalQty += item.qty;
-                return `
-                    <tr>
-                        <td>${item.name} <br><small>@${item.price}</small></td>
-                        <td style="text-align: center;">
-                            <button class="qty-btn no-print" onclick="changeQty(${idx}, -1)">-</button>
-                            ${item.qty}
-                            <button class="qty-btn no-print" onclick="changeQty(${idx}, 1)">+</button>
-                        </td>
-                        <td style="text-align: right;">${lineTotal}</td>
-                    </tr>
-                `;
-            }).join('');
-
             const discount = parseFloat(document.getElementById('discount-input').value) || 0;
-            const grandTotal = Math.max(0, subtotal - discount);
+            currentGrandTotal = Math.max(0, subtotal - discount);
+            currentCashGiven = parseFloat(document.getElementById('cash-received').value) || 0;
+            currentChangeDue = Math.max(0, currentCashGiven - currentGrandTotal);
 
             document.getElementById('subtotal').innerText = `${subtotal} Tk`;
             document.getElementById('discount-display').innerText = `${discount} Tk`;
-            document.getElementById('grand-total').innerText = `${grandTotal} Tk`;
-            document.getElementById('sticky-total').innerText = `Items: ${totalQty} | Total: ${grandTotal} Tk`;
+            document.getElementById('grand-total').innerText = `${currentGrandTotal} Tk`;
+
+            const cashRow = document.getElementById('cash-row');
+            const changeRow = document.getElementById('change-row');
+            if (currentCashGiven > 0) {
+                cashRow.style.display = 'flex';
+                document.getElementById('cash-display').innerText = `${currentCashGiven} Tk`;
+                changeRow.style.display = 'flex';
+                document.getElementById('change-due-display').innerText = `${currentChangeDue} Tk`;
+            } else {
+                cashRow.style.display = 'none';
+                changeRow.style.display = 'none';
+            }
+
+            document.getElementById('slip-bill').innerText = `${currentGrandTotal} Tk`;
+            document.getElementById('slip-paid').innerText = `${currentCashGiven} Tk`;
+            document.getElementById('slip-due-amount').innerText = `${currentChangeDue} Tk`;
+
+            document.getElementById('sticky-total').innerText = `Total: ${currentGrandTotal} Tk | Due: ${currentChangeDue} Tk`;
         }
 
-        function printReceipt() {
+        function incrementInvoice() {
+            invoiceCounter++;
+            document.querySelectorAll('.inv-no-text').forEach(el => el.innerText = `#${invoiceCounter}`);
+        }
+
+        function printOrderReceipt() {
             if (cart.length === 0) {
                 alert("Cart is empty! Add items before printing.");
                 return;
             }
+            document.body.classList.remove('print-mode-due');
+            document.body.classList.add('print-mode-order');
             window.print();
-            invoiceCounter++;
-            document.getElementById('inv-no').innerText = `#${invoiceCounter}`;
+            incrementInvoice();
+        }
+
+        function printDueSlip() {
+            if (currentCashGiven <= 0 || currentChangeDue <= 0) {
+                alert("কাস্টমারের পাওনা টাকা (Change Due) বের করতে 'Cash Given (Tk)' বক্সে কাস্টমারের দেওয়া টাকার পরিমাণ লিখুন!");
+                document.getElementById('cash-received').focus();
+                return;
+            }
+            document.body.classList.remove('print-mode-order');
+            document.body.classList.add('print-mode-due');
+            window.print();
         }
 
         function clearCart() {
             cart = [];
             document.getElementById('discount-input').value = '';
             document.getElementById('table-no').value = '';
+            document.getElementById('cash-received').value = '';
+            document.getElementById('customer-info').value = '';
             updateMeta();
             renderCart();
         }
